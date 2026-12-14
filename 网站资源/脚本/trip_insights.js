@@ -24,6 +24,24 @@
   if(typeof document==='undefined')return;
   const grid=document.querySelector('.grid');
   const section=(title,id,wide=false,note='')=>{const el=document.createElement('section');el.className='card explore-card'+(wide?' wide':'');const heading=document.createElement('h2');heading.textContent=title;el.append(heading);if(note){const p=document.createElement('p');p.className='note';p.textContent=note;el.append(p)}const content=document.createElement('div');content.id=id;el.append(content);grid.append(el);return content};
+  const unlock=section('站点解锁进度','unlock',true,'按当前筛选的进出站统计，换乘站在全网只计一次，在各所属线路分别点亮。含资阳线，不含无站名的有轨电车和预留站。点击展开剩余站点。');
+  function renderUnlock(stations){
+    const aliases={'界碑':'界牌','新津':'新津站','九眼桥站':'九眼桥','电子科大建设北路':'建设北路','交大兴业北街':'兴业北街'};
+    const visited=new Set([...stations].map(n=>aliases[n]||n));
+    const network=new Set(Object.values(root.metroLines).flat());
+    unlock.replaceChildren();
+    for(const [id,names] of [['全网',[...network]],...Object.entries(root.metroLines)]){
+      const label=id==='全网'?id:id==='S3'?'S3 资阳线':id+' 号线';
+      const missing=names.filter(n=>!visited.has(n)), count=names.length-missing.length;
+      const percent=(100*count/names.length).toFixed(1)+'%';
+      const card=document.createElement('details'),summary=document.createElement('summary');
+      summary.innerHTML=`<strong>${percent}</strong>${label} · ${count} / ${names.length}<progress aria-label="${label}" value="${count}" max="${names.length}"></progress>`;
+      const info=document.createElement('p');
+      info.textContent=missing.length?'还差 '+missing.length+' 站 · '+missing.join('、'):'全部解锁！';
+      card.append(summary,info);unlock.append(card);
+      exportRows.push(['站点解锁率',label,percent,'已解锁 / 总站数',count,names.length]);
+    }
+  }
   section('你的乘车画像','insightText',true);
   section('站点探索进度','discoveryChart',false,'在当前筛选记录中首次出现的站点，出发和到达均计入；并不代表真实首次到访。').className='chart';
   section('常用路线集中度','paretoChart',false,'Top 15 有向路线次数与累计占比；累计占比的分母为全部筛选行程。').className='chart';
@@ -35,6 +53,7 @@
   section('高频日期提示','burstInsights',true,'只对活跃日次数计算四分位数，超过 Q3 + 1.5 × IQR 的日期列出供回顾；这是描述性提示，不代表错误或异常行为。').className='scroll';
   root.renderInsights=function(report){
     const trips=report.filtered,x=compute(trips),n=trips.length,pct=v=>n?(100*v/n).toFixed(1)+'%':'0%';
+    renderUnlock(x.stations);
     const lines=[`在当前范围内，你留下了 ${n} 笔行程，涉及 ${x.stations.size} 个站点名称与 ${x.rank.length} 条有向路线。`,
       `最常用的 3 条路线占 ${pct(x.rank.slice(0,3).reduce((s,r)=>s+r.count,0))}；${x.coverage80} 条路线覆盖约 80% 的行程。`,
       `有轨电车 ${x.tram} 笔（${pct(x.tram)}），地图端点频次对应 ${x.tram*2} 次。`,

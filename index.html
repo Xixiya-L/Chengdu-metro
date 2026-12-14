@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>成都地铁 · 地图与行程综合分析</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <script src="网站资源/脚本/线路站点.js"></script>
     <script src="网站资源/脚本/time_analysis.js"></script>
     <script src="网站资源/脚本/访问统计配置.js"></script>
     <script src="网站资源/脚本/访问统计.js"></script>
@@ -456,7 +457,7 @@ CSV 格式示例（金额仅用于展示格式）：
                     <li>每天时刻精确到分钟，开始包含、结束不包含，支持跨午夜，留空表示不限，起止相同表示空区间。调整早晚高峰开始与结束小时也需点击确认。开始包含、结束不包含，支持跨午夜，重叠部分不重复计数。</li>
                     <li>日均包含没有行程的日期；活跃日均只统计有行程天数。周一至周五不是法定工作日口径，未处理节假日和调休。</li>
                 </ol>
-                <h2>五、探索洞察</h2>
+                <h2>五、探索洞察</h2><p>探索洞察中的站点解锁率随确认筛选更新。进出站各可解锁一个站，换乘站全网去重、各所属线路分别计入，不推断途经站或实际乘坐线路。有轨电车无具体站名，不参与解锁。展开线路可查看剩余站点。</p>
                 <p>查看站点首次出现进度、常用路线集中度、各年月份对比、月度画像、双向路线、站点常见小时与高频日期提示。所有结论来自当前筛选记录：首次出现不等于真实首次到访，双向路线不等于同日往返，相邻交易间隔不等于乘车时长。</p>
                 <h2>六、花费分析</h2>
                 <p>点击顶部“花费分析”，查看已知总花费、单次平均与中位费用、分期花费、费用分布、累计花费、高峰 / 周末对比，以及出发站、到达站和路线花费排行。PDF 自动读取金额；CSV 可添加“金额”或“金额(元)”列，单位为元，支持最多两位小数。</p>
@@ -476,7 +477,7 @@ CSV 格式示例（金额仅用于展示格式）：
                 </ol>
                 <div class="prompt-code">// stationAliasMap 示例
 "界碑": "界牌",
-"茶店子客运站": "茶店子"</div>
+"新津": "新津站"</div>
 
             </div>
         </div>
@@ -490,6 +491,7 @@ CSV 格式示例（金额仅用于展示格式）：
             "资阳临空": [104.5825555, 30.17572955], "幸福大道": [104.61918525, 30.13014175],
             "苌弘广场": [104.6482601, 30.1118497], "宝台": [104.6713543, 30.11672505],
             "资阳北站": [104.67857935, 30.12947445],
+            "西河": [104.21789,30.6498], "花桥": [103.85521,30.44443],
             "成都行政学院": [104.1627, 30.6015], "明蜀王陵": [104.1927, 30.6482],
             "应天寺": [103.9061, 30.5394], "升仙湖": [104.0786, 30.7111],
             "有轨电车": [103.9660, 30.7300], "金星": [103.7919, 30.7586],
@@ -499,19 +501,20 @@ CSV 格式示例（金额仅用于展示格式）：
         };
 
         const preserveSuffixList = [
-            "天府站", "成都东客站", "成都南站", "成都西站", "成都北站",
+            "新津站", "茶店子客运站", "天府站", "成都东客站", "成都南站", "成都西站", "成都北站",
             "火车南站", "火车北站", "双流西站", "龙泉驿火车站", "龙泉驿火车站南"
         ];
 
         const stationAliasMap = {
             "天府机场1号2号航站楼": "天府机场1号2号航站楼",
             "双流机场2航站楼东": "双流机场2航站楼东",
-            "界碑": "界牌", "茶店子客运站": "茶店子"
+            "界碑": "界牌", "新津": "新津站"
         };
 
         // ================= 全局状态与 ECharts 初始化 =================
         let chartInstance = null;
 
+        const unlockableStations = new Set(Object.values(window.metroLines).flat());
         let globalStationCoords = {};
         let globalRoutesList = [];
         let globalBasicRoads = []; // 🌟 新增：基础路网数据存储
@@ -782,7 +785,7 @@ CSV 格式示例（金额仅用于展示格式）：
             globalMaxFreq = Math.max(1, ...Object.values(globalStationFreq));
             const summary = document.getElementById('statsSummary');
             summary.replaceChildren();
-            summary.textContent = `筛选行程: ${globalTotalTrips} 笔 · 已打卡: ${Object.keys(globalStationFreq).length} / ${Object.keys(globalStationCoords).length} 站 · 最高频次: ${globalMaxFreq} · 未匹配: ${unmatched.size} 站`;
+            summary.textContent = `筛选行程: ${globalTotalTrips} 笔 · 已打卡: ${Object.keys(globalStationFreq).filter(n=>unlockableStations.has(n)).length} / ${unlockableStations.size} 站 · 最高频次: ${globalMaxFreq} · 未匹配: ${unmatched.size} 站`;
             if (unmatched.size) console.warn('未匹配站点（行程仍保留在分析中）', [...unmatched]);
             document.getElementById('btnChart').disabled = false;
             mapDirty = true;
