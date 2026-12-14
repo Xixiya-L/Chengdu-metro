@@ -8,6 +8,16 @@
 .card,.metric{min-width:0}.metric strong{overflow-wrap:anywhere}.toolbar label{max-width:100%;min-width:0}input[type=file]{max-width:100%;width:290px}.chart{width:100%;min-width:0}
 body.embedded header{display:none}body.embedded #file,body.embedded #sample{display:none}body.embedded .toolbar label:first-child{display:none}body[data-view="time"] .explore-card,body[data-view="time"] .cost-card{display:none}body[data-view="explore"] .grid>.card:not(.explore-card):not(.shared-card){display:none}body[data-view="explore"] .cost-card{display:none}body[data-view="costs"] .grid>.card:not(.cost-card):not(.shared-card){display:none}body[data-view="costs"] #metrics{display:none}body.embedded main{padding-top:18px}
 button.primary:disabled{background:#d8dfdc;color:#77847e;cursor:not-allowed}
+body:not([data-view="explore"]) #lineProgress{display:none}
+#lineProgress{margin-bottom:18px}
+#lineRanking{grid-column:1/-1;display:grid;gap:6px;padding:6px 0 12px;border-bottom:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+#lineRanking>div{display:grid;align-items:center;grid-template-columns:76px 1fr 56px 48px;gap:8px}
+#lineRanking b,#lineRanking small{text-align:right}
+#lineRanking small{color:var(--muted);font-size:12px}
+.rateTrack,.rateTrack span{display:block;border-radius:4px;height:12px;background:#eaf1ee}
+.rateTrack span{background:#138978}
+#lineRanking>div:first-child .rateTrack span{background:#085849}
+@media(max-width:540px){#lineProgress{padding:12px}#lineRanking>div{grid-template-columns:64px 1fr 46px 38px;gap:4px;font-size:12px}}
 #unlock{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:12px}
 #unlock details{background:#f4f8f6;border-radius:10px;padding:12px;margin:0}
 #unlock details:first-child{grid-column:1/-1;background:#123c37;color:white}
@@ -86,5 +96,5 @@ appliedOptions=options();
 ['start','end','startTime','endTime','grain','kind','station','dedup','peakStart','peakEnd','eveningStart','eveningEnd'].forEach(id=>{['input','change'].forEach(event=>$(id).addEventListener(event,updatePending))});window.addEventListener('resize',()=>Object.values(charts).forEach(c=>c.resize()));
 const embedded=new URLSearchParams(location.search).get('embedded')==='1' && window.parent!==window;
 if(embedded)document.body.classList.add('embedded');
-window.TripAnalysis={load,show(view){if(!embedded&&document.body.dataset.view!==view)window.MetroAnalytics.track('view-'+view);document.body.dataset.view=view;requestAnimationFrame(()=>{render();Object.values(charts).forEach(c=>c.resize())})}};
-</script><script src="网站资源/脚本/线路站点.js"></script><script src="网站资源/脚本/trip_insights.js"></script><script src="网站资源/脚本/cost_analysis.js"></script></body></html>
+window.TripAnalysis={load,show(view){if(!embedded&&document.body.dataset.view!==view)window.MetroAnalytics.track('view-'+view);if(view!==document.body.dataset.view)window.scrollTo(0,0);document.body.dataset.view=view;requestAnimationFrame(()=>{render();Object.values(charts).forEach(c=>c.resize())})}};
+</script><script src="网站资源/脚本/线路站点.js"></script><script src="网站资源/脚本/trip_insights.js?v=unlock2"></script><script src="网站资源/脚本/cost_analysis.js"></script></body></html>
