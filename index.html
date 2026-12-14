@@ -137,6 +137,11 @@
             backdrop-filter: blur(5px);
         }
 
+        .board-toolbar { max-width:min(340px, calc(100% - 40px)); }
+        #mapLine { flex:1; padding:6px; border:1px solid #bfd4e4; border-radius:6px; background:white; color:#153d62 }
+        #lineLegend { font-size:13px; line-height:1.7; color:#243b53 }
+        #lineLegend span { white-space:nowrap; margin-right:12px }
+        #lineLegend span::before { content:""; display:inline-block; width:10px; height:10px; margin-right:4px; border-radius:50%; background:var(--dot) }
         .board-toolbar.chart-mode {
             display: none;
         }
@@ -375,9 +380,13 @@
 
             <div class="board-toolbar" id="boardToolbar">
                 <div style="display: flex; gap: 5px;">
-                    <button id="btnMap" class="toggle-btn active" onclick="switchBoardType('map')">全网地图</button>
+                    <button id="btnMap" class="toggle-btn active" onclick="document.getElementById('mapLine').value='';switchBoardType('map')">全网地图</button>
                     <button id="btnChart" class="toggle-btn" onclick="switchBoardType('chart')">频次排行</button>
                 </div>
+                <label style="display:flex;align-items:center;gap:10px;font-size:13px">按线路查看
+                    <select id="mapLine"><option value="">全部线路</option></select>
+                </label>
+                <div id="lineLegend" hidden aria-live="polite"></div>
                 <div id="statsSummary" class="stats-summary">
                     <span style="color:#ff9800;">ℹ️ 当前为基础地图<br>请前往【导入数据】生成足迹</span>
                 </div>
@@ -449,6 +458,7 @@ CSV 格式示例（金额仅用于展示格式）：
 1,犀浦,洪河,2026.10.01 12:15:19,5.00
 2,有轨电车,有轨电车,2026.10.05 21:07:40,1.60</div>
                 <h2>三、地图看板</h2>
+                <p>在“按线路查看”中选择线路，地图自动聚焦蓝色轨道。绿色表示已解锁，橙色表示未解锁。悬停站点可看次数，点击“全网地图”恢复全部线路。线路选择只影响地图，频次排行仍显示当前筛选范围的全部站点。</p>
                 <p>查看站点足迹和频次排行，切换“全网地图 / 频次排行”。顶部摘要显示当前筛选行程数、涉及站点和未匹配站点数。出发与到达各增加一次站点频次；一笔有轨电车计一笔行程、两次站点频次。</p>
                 <h2>四、时间分析</h2>
                 <ol>
@@ -508,7 +518,7 @@ CSV 格式示例（金额仅用于展示格式）：
         const stationAliasMap = {
             "天府机场1号2号航站楼": "天府机场1号2号航站楼",
             "双流机场2航站楼东": "双流机场2航站楼东",
-            "界碑": "界牌", "新津": "新津站"
+            "界碑": "界牌", "新津": "新津站", "九眼桥站": "九眼桥", "电子科大建设北路": "建设北路", "交大兴业北街": "兴业北街"
         };
 
         // ================= 全局状态与 ECharts 初始化 =================
@@ -590,19 +600,52 @@ CSV 格式示例（金额仅用于展示格式）：
 
         // ================= 核心渲染逻辑 =================
         // ================= 核心渲染逻辑 =================
+        const linePicker = document.getElementById('mapLine');
+        for (const id of Object.keys(window.metroLines)) {
+            linePicker.add(new Option(id === 'S3' ? 'S3 资阳线' : id + ' 号线', id));
+        }
+        linePicker.addEventListener('change', renderECharts);
+        const unlockedColor = '#008464', lockedColor = '#ed8215';
+
+        function lineViewport(points) {
+            // Give the toolbar its own space and keep degrees proportional at Chengdu's latitude.
+            const width = chartInstance.getWidth(), height = chartInstance.getHeight();
+            const toolbar = document.getElementById('boardToolbar');
+            const left = width > 820 ? toolbar.offsetWidth + 35 : 18;
+            const top = width > 820 ? 20 : toolbar.offsetHeight + 35;
+            const right = 30, bottom = 25;
+            const xs = points.map(p => p.value[0]), ys = points.map(p => p.value[1]);
+            const x = (Math.min(...xs)+Math.max(...xs))/2, y = (Math.min(...ys)+Math.max(...ys))/2;
+            const ratio = Math.max(80,width-left-right)/Math.max(80,height-top-bottom)/0.86;
+            const dy = Math.max(Math.max(...ys)-Math.min(...ys),(Math.max(...xs)-Math.min(...xs))/ratio)*0.58;
+            return {left,right,top,bottom,zoom:1,boundingCoords:[[x-dy*ratio,y+dy],[x+dy*ratio,y-dy]]};
+        }
+
         function renderECharts() {
             if (!window.echarts) return;
             if (!chartInstance) chartInstance = echarts.init(document.getElementById('map-container'));
 
             if (boardType === 'map') {
+                const line = linePicker.value;
+                const members = new Set(window.metroLines[line]);
                 let scatterData = [];
                 for (let geoStation in globalStationCoords) {
+                    if (line && !members.has(geoStation)) continue;
                     let coord = globalStationCoords[geoStation];
                     let freq = globalStationFreq[geoStation] || 0;
                     scatterData.push({ name: geoStation, value: [coord[0], coord[1], freq] });
                 }
                 scatterData.sort((a, b) => a.value[2] - b.value[2]);
 
+                const legend = document.getElementById('lineLegend');
+                legend.hidden = !line;
+                document.getElementById('statsSummary').hidden = !!line;
+                document.getElementById('btnMap').classList.toggle('active', !line);
+                if (line) {
+                    const count = scatterData.filter(p=>p.value[2]>0).length;
+                    legend.innerHTML = `<b>线路进度 ${count} / ${members.size} · ${(100*count/members.size).toFixed(1)}%</b><br>
+                        <span style="--dot:${unlockedColor}">已解锁 ${count}</span><span style="--dot:${lockedColor}">未解锁 ${members.size-count}</span>`;
+                }
                 const mapOption = {
                     backgroundColor: '#ffffff',
 
@@ -623,6 +666,7 @@ CSV 格式示例（金额仅用于展示格式）：
                         map: 'chengdu',
                         roam: true,
                         zoom: 1.2,
+                        ...(line && scatterData.length ? lineViewport(scatterData) : {}),
                         itemStyle: { areaColor: '#f5f7fa', borderColor: '#dcdfe6' },
                         // 仅保留关闭高亮变色的设置，绝不去碰 tooltip
                         emphasis: { disabled: true }
@@ -643,16 +687,22 @@ CSV 格式示例（金额仅用于展示格式）：
                         // zlevel 1: 地铁线网层
                         {
                             name: '地铁线网', type: 'lines', coordinateSystem: 'geo', polyline: true,
-                            data: globalRoutesList, lineStyle: { color: '#1890ff', width: 1.2, opacity: 0.15 },
+                            data: globalRoutesList, lineStyle: line ? {color:"#99acbf", width:1, opacity:0.24} : { color: '#1890ff', width: 1.2, opacity: 0.15 },
                             silent: true, // 开启静默，防止线网干扰站点点击范围
                             zlevel: 1
                         },
+                        ...(line ? [{
+                            name:'选中线路',type:'lines',coordinateSystem:'geo',polyline:true,
+                            data:globalRoutesList.filter(r=>r.line===line),
+                            lineStyle:{color:'#2255ba',width:4,opacity:0.96},silent:true,zlevel:1,z:5
+                        }] : []),
                         // zlevel 2: 地铁站点层
                         {
                             name: '地铁站点', type: 'scatter', coordinateSystem: 'geo', data: scatterData,
-                            symbolSize: val => val[2] === 0 ? 4.5 : 7 + Math.pow(val[2] / globalMaxFreq, 0.4) * 18,
-                            itemStyle: { color: p => getStationColor(p.value[2], globalMaxFreq), borderColor: '#000000', borderWidth: 1.2 },
-                            label: { show: true, formatter: p => p.value[2] >= 10 ? p.name : '', position: 'right', color: '#333', fontSize: 11, textBorderColor: '#fff', textBorderWidth: 2 },
+                            symbolSize: line ? 13 : val => val[2] === 0 ? 4.5 : 7 + Math.pow(val[2] / globalMaxFreq, 0.4) * 18,
+                            itemStyle: line ? {color:p=>p.value[2]>0 ? unlockedColor : lockedColor,borderColor:"#fff",borderWidth:2} : { color: p => getStationColor(p.value[2], globalMaxFreq), borderColor: '#000000', borderWidth: 1.2 },
+                            label: { show: true, formatter: p => line || p.value[2] >= 10 ? p.name : '', position: 'right', color: '#333', fontSize: 11, textBorderColor: '#fff', textBorderWidth: 2 },
+                            labelLayout: {hideOverlap:true},
                             zlevel: 2
                         }
                     ]
@@ -729,11 +779,12 @@ CSV 格式示例（金额仅用于展示格式）：
                     Object.assign(globalStationCoords, fallbackCoords);
 
                     routeDataGeoJson.features.forEach(feature => {
+                        const line = feature.properties?.ref || feature.properties?.name?.match(/地铁(\d+)号线/)?.[1];
                         if (feature.geometry.type === 'LineString') {
-                            globalRoutesList.push({ coords: feature.geometry.coordinates });
+                            globalRoutesList.push({ line, coords: feature.geometry.coordinates });
                         } else if (feature.geometry.type === 'MultiLineString') {
                             feature.geometry.coordinates.forEach(lineSegment => {
-                                globalRoutesList.push({ coords: lineSegment });
+                                globalRoutesList.push({ line, coords: lineSegment });
                             });
                         }
                     });
@@ -890,7 +941,10 @@ CSV 格式示例（金额仅用于展示格式）：
                 });
         });
 
-        window.addEventListener('resize', () => { if (chartInstance) chartInstance.resize(); });
+        window.addEventListener('resize', () => { if (chartInstance) {
+            chartInstance.resize();
+            if (currentTab==='dashboard' && boardType==='map' && linePicker.value) renderECharts();
+        } });
     </script>
 </body>
 
