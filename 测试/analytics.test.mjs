@@ -7,10 +7,10 @@ function setup(options = {}) {
   if (options.disabled) storage.set('metro.analytics.disabled', '1');
   const context = {
     URL, Promise, Set, navigator: { doNotTrack: options.dnt ? '1' : '0' },
-    location: { hostname: options.host || 'lcx-luo.github.io', protocol: 'https:', origin: 'https://lcx-luo.github.io', pathname: '/Chengdu-metro/' },
+    location: { hostname: options.host || 'xixiya-l.github.io', protocol: 'https:', origin: 'https://xixiya-l.github.io', pathname: '/Chengdu-metro/' },
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
     document: { addEventListener() {}, head: { appendChild: s => scripts.push(s) }, createElement: () => ({ setAttribute() {} }) },
-    MetroAnalyticsConfig: { websiteId: options.blank ? '' : '01234567-1234-1234-1234-0123456789ab', scriptUrl: 'https://cloud.umami.is/script.js', hostname: 'lcx-luo.github.io' },
+    MetroAnalyticsConfig: { websiteId: options.blank ? '' : '01234567-1234-1234-1234-0123456789ab', scriptUrl: 'https://cloud.umami.is/script.js', hostname: 'xixiya-l.github.io' },
   };
   context.window = context; context.parent = options.parent || context;
   vm.runInNewContext(source, context);
@@ -37,7 +37,7 @@ s.context.MetroAnalytics.setDisabled(true);
 assert.equal(s.context.metroAnalyticsBeforeSend('event', {}), false);
 s.context.MetroAnalytics.track('export-trips'); assert.equal(s.sent.length, 1);
 const calls = [];
-const child = setup({ parent: { location: { origin: 'https://lcx-luo.github.io' }, MetroAnalytics: { track: n => calls.push(n) } } });
+const child = setup({ parent: { location: { origin: 'https://xixiya-l.github.io' }, MetroAnalytics: { track: n => calls.push(n) } } });
 assert.equal(child.scripts.length, 0); child.context.MetroAnalytics.track('export-trips'); assert.deepEqual(calls, ['export-trips']);
 const failure = setup(); failure.context.umami = { track() { throw Error('blocked'); } }; failure.scripts[0].onload();
 assert.doesNotThrow(() => failure.context.MetroAnalytics.track('view-costs'));

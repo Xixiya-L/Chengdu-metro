@@ -358,7 +358,7 @@
         <button class="nav-btn" id="navExplore" onclick="switchMainTab('explore')">探索洞察</button>
         <button class="nav-btn" id="navCosts" onclick="switchMainTab('costs')">花费分析</button>
 
-        <a href="https://github.com/LCX-luo/Chengdu-metro" target="_blank" class="github-star-link">
+        <a href="https://github.com/Xixiya-L/Chengdu-metro" target="_blank" class="github-star-link">
             ⭐ 喜欢吗？那就为项目点个star吧！
         </a>
     </div>
@@ -486,6 +486,10 @@ CSV 格式示例（金额仅用于展示格式）：
     <script>
         // ================= 坐标与白名单配置 =================
         const fallbackCoords = {
+            // S3 双向停靠点中点，取自 routes.geojson。站序见 https://sc.people.com.cn/n2/2024/0929/c345509-40994516.html
+            "资阳临空": [104.5825555, 30.17572955], "幸福大道": [104.61918525, 30.13014175],
+            "苌弘广场": [104.6482601, 30.1118497], "宝台": [104.6713543, 30.11672505],
+            "资阳北站": [104.67857935, 30.12947445],
             "成都行政学院": [104.1627, 30.6015], "明蜀王陵": [104.1927, 30.6482],
             "应天寺": [103.9061, 30.5394], "升仙湖": [104.0786, 30.7111],
             "有轨电车": [103.9660, 30.7300], "金星": [103.7919, 30.7586],
@@ -496,7 +500,7 @@ CSV 格式示例（金额仅用于展示格式）：
 
         const preserveSuffixList = [
             "天府站", "成都东客站", "成都南站", "成都西站", "成都北站",
-            "火车南站", "火车北站", "双流西站", "龙泉驿火车站南"
+            "火车南站", "火车北站", "双流西站", "龙泉驿火车站", "龙泉驿火车站南"
         ];
 
         const stationAliasMap = {

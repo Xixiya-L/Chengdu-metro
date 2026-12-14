@@ -84,6 +84,6 @@
     const times=filtered.map(t=>t.hour*60+t.date.getUTCMinutes()).sort((a,b)=>a-b),median=times.length?(times[Math.floor((times.length-1)/2)]+times[Math.ceil((times.length-1)/2)])/2:null;
     return {filtered,counts,hours,weekdays,heat,origins,destinations,routes,days,periods,start,end,active,best,maxGap,morning,evening,peak,weekdayTrips,busiest:sorted[0],median};
   }
-  function normalise(s){return s.normalize('NFKC').replace(/[⻰⻋⺠⻔⻣]/g,c=>({'⻰':'龙','⻋':'车','⺠':'民','⻔':'门','⻣':'骨'}[c]));}
+  function normalise(s){return s.normalize('NFKC').replace(/[⻰⻋⺠⻔⻣⻘]/g,c=>({'⻰':'龙','⻋':'车','⺠':'民','⻔':'门','⻣':'骨','⻘':'青'}[c]));}
   const api={csv,parse,aggregate,bucket,weekKey,dayKey,normalise};root.TripTime=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
